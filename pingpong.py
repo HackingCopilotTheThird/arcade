@@ -144,4 +144,37 @@ class Game:
         if self.ball_speed_x < 0 and self.player_x - 1 <= self.ball_x <= self.player_x +1:
             paddle_top = self.top + int(round(self.player_y))
 
-            if paddle_top <= ball_row < paddle_top + paddle_height
+            if paddle_top <= ball_row < paddle_top + paddle_height:
+                self.bounce_ball(paddle_top, ball_row, 1, self.player_x + 1)
+        
+        #checks if the ball hit the computer paddle
+        if self.ball_speed_x > 0 and self.cpu_x - 1 <= self.ball_x <= self.cpu_x + 1:
+            paddle_top = self.top + int(round(self.cpu_y))
+
+            if paddle_top <= ball_row < paddle_top + paddle_height:
+                self.bounce_ball(paddle_top, ball_row, -1, self.cpu_x - 1)
+        
+        #checks if someone gets a point
+        if self.ball_x > 0:
+            self.add_point(1)
+        
+        elif self.ball_x > self.width - 1:
+            self.add_point(0)
+        
+    #make the ball bounce off a paddle
+    def bounce_ball(self, paddle_top, ball_row, direction, new_x):
+        middle = paddle_top + (paddle_height - 1) / 2
+
+        difference = (ball_row - middle) / (paddle_height / 2)
+
+        speed = min(max_speed, abs(self.ball_speed_x) * 1.06) #this number is for test
+
+
+        self.ball_speed_x = speed * direction
+        self.ball_speed_y = difference * ball_up_down_speed
+
+        self.ball_x = new_x
+    
+    #add a point to the score
+    def add_point(self, player):
+        self.score[player] += 1
