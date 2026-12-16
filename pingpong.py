@@ -57,4 +57,91 @@ class Game:
     
     #puts the ball back in the middle
     def reset_ball(self, direction):
-        self.ball_x
+        self.ball_x = self.width / 2
+        self.ball_y = (self.top + self.bottom) / 2
+
+        self.ball_speed_x = ball_speed * direction
+        self.ball_speed_y = random.uniform(-8,8)
+
+        self.start_time = time.time() + 1
+
+    #checks what button is pressed
+    def check_buttons(self):
+        while True:
+            key = self.screen.getch()
+
+            if key == -1:
+                break
+            
+            if key == ord('q') or key == ord('Q'):
+                return False
+            
+            if key == ord('p') or key == ord('P'):
+                self.paused = not self.paused
+            
+            elif (key == ord('r') or key == ord('R')) and self.game_over:
+                self.reset_game()
+            
+            elif key == curses.KEY_UP or key == ord('w') or key == ord('W'):
+                self.player_y -= player_speed
+            
+            elif key == curses.KEY_DOWN or key == ord('s') or key == ord('S'):
+                self.player += player_speed
+    
+        #keeps the paddle inside the screen
+        max_height = self.field_height - paddle_height
+
+        self.player_y = max(0, min(max_height, self.player_y))
+
+        return True
+    
+    #makes the computer move a paddle
+    def move_cpu(self, dt):
+        max_height = self.field_height - paddle_height
+
+        if self.ball_speed_x > 0:
+            target = (self.ball_speed_y - self.top) - paddle_height / 2
+
+            difference = target - self.cpu_y
+
+            if abs(difference) > 0.8:
+                move = max(-cpu_speed * dt, min(cpu_speed * dt, difference))
+                self.cpu_y += move
+
+        else:
+            #move computer back to the middle
+            difference = max_height / 2 - self.cpu_y
+
+            move = max(-4 * dt, min(4 * dt, difference))
+            self.cpu_y += move
+        
+        self.cpu_y = max(0, min(max_height, self.cpu_y))
+
+    #updates where the ball is going
+    def update_game(self, dt):
+        if self.paused or self.game_over:
+            return
+        
+        self.move_cpu(dt)
+        if time.time() < self.start_time:
+            return
+        
+        self.ball_x += self.ball_speed_x * dt
+        self.ball_y += self.ball_speed_y * dt
+
+        #makes the ball bounce off the top and the bottom
+        if self.ball_y < self.top:
+            self.ball_y = self.top
+            self.ball_speed_y = abs(self.ball_speed_y)
+        
+        elif self.ball_y > self.bottom:
+            self.ball_y = self.bottom
+            self.ball_speed_y = -abs(self.ball_speed_y)
+        
+        ball_row = int(round(self.ball_y))
+
+        #checks if the ball has hit the paddle
+        if self.ball_speed_x < 0 and self.player_x - 1 <= self.ball_x <= self.player_x +1:
+            paddle_top = self.top + int(round(self.player_y))
+
+            if paddle_top <= ball_row < paddle_top + paddle_height
