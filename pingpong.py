@@ -178,3 +178,62 @@ class Game:
     #add a point to the score
     def add_point(self, player):
         self.score[player] += 1
+
+        if self.score[player] >= win_score:
+            self.game_over = True
+            self.winner = player
+        
+        else:
+            #send the ball to the player who lost the point
+            if player == 1:
+                self.reset_ball(-1)
+            else:
+                self.reset_ball(1)
+    
+    #draws everything on the screen
+    def draw_game(self):
+        screen = self.screen
+
+        screen.erase()
+        self.get_size()
+
+        if self.width < min_width or self.height < min_height:
+            safe_add(screen, 0, 0, "Make Your Terminal bigger")
+            screen.refresh()
+            return
+        
+
+        #shows the scene
+        score_text = f"YOU {self.score[0]}  :  {self.score[1]} CPU"
+
+        safe_add(
+            screen,
+            0,
+            max(0, (self.width - len(score_text)) // 2),
+            score_text,
+            curses.A_BOLD
+        )
+
+        #draws the top and bottom wall
+        safe_add(screen, 1, 0, "-"  * self.width)
+        safe_add(screen, self.height - 1, 0, "-" * (self.width - 1))
+
+        #draws the middle line
+        for y in range(self.top, self.bottom + 1, 2):
+            safe_add(screen, y, self.width // 2, ":")
+        
+        #draws the paddles
+        player_y = self.top + int(round(self.player_y))
+        cpu_y = self.top + int(round(self.cpu_y))
+
+        for i in range(paddle_height):
+            safe_add(screen, player_y + i, self.player_x, " ", curses.A_REVERSE)
+            safe_add(screen, cpu_y + i, self.cpu_x, " ", curses.A_REVERSE)
+        
+        #draws the ball
+        ball_x = max(0, min(self.width - 1, int(round(self.ball_x))))
+        ball_y = max(self.top, min(self.bottom, int(round(self.ball_y))))
+
+        safe_add(screen, ball_y, ball_x, "O", curses.A_BOLD)
+
+        
