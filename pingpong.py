@@ -86,7 +86,7 @@ class Game:
                 self.player_y -= player_speed
             
             elif key == curses.KEY_DOWN or key == ord('s') or key == ord('S'):
-                self.player += player_speed
+                self.player_y += player_speed
     
         #keeps the paddle inside the screen
         max_height = self.field_height - paddle_height
@@ -100,7 +100,7 @@ class Game:
         max_height = self.field_height - paddle_height
 
         if self.ball_speed_x > 0:
-            target = (self.ball_speed_y - self.top) - paddle_height / 2
+            target = (self.ball_y - self.top) - paddle_height / 2
 
             difference = target - self.cpu_y
 
@@ -155,7 +155,7 @@ class Game:
                 self.bounce_ball(paddle_top, ball_row, -1, self.cpu_x - 1)
         
         #checks if someone gets a point
-        if self.ball_x > 0:
+        if self.ball_x < 0:
             self.add_point(1)
         
         elif self.ball_x > self.width - 1:
@@ -236,4 +236,68 @@ class Game:
 
         safe_add(screen, ball_y, ball_x, "O", curses.A_BOLD)
 
+        #shows messages during the game while playing
+        if self.game_over:
+
+            if self.winner == 0:
+                message = "YOU WINNNN"
+            else:
+                message = "CPU WINNSSS"
+
+            self.show_middle(message + "- Press R to play again or Q to quit")
         
+        elif self.paused:
+            self.show_middle("PAUSED - Press P To Continue")
+        
+        elif time.time() < self.start_time:
+            self.show_middle("Get Ready...", 3)
+        
+        screen.refresh()
+    
+    #puts a message in the middle of the screen
+    def show_middle(self, message, extra=0):
+        y = (self.top + self.bottom) // 2 + extra
+        x = max(0, (self.width - len(message)) // 2)
+
+        safe_add(self.screen, y, x, message, curses.A_BOLD)
+
+    #runs the game
+    def play(self):
+        frame_time = 1.0 / fps
+        last_time = time.time()
+
+        while True:
+            current_time = time.time()
+
+            dt = min(0.05, current_time - last_time)
+            last_time = current_time
+
+            if not self.check_buttons():
+                break
+            
+            self.update_game(dt)
+            self.draw_game()
+
+            time_used = time.time() - current_time
+
+            if time_used < frame_time:
+                time.sleep(frame_time - time_used)
+
+#starts everything
+def main(screen):
+    try:
+        curses.curs_set(0)
+    except curses.error:
+        pass
+
+    screen.nodelay(True)
+    screen.keypad(True)
+
+    game = Game(screen)
+    game.play()
+
+if __name__ == "__main__":
+    try:
+        curses.wrapper(main)
+    except KeyboardInterrupt:
+        pass
