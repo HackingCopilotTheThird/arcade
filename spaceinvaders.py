@@ -175,4 +175,105 @@ class Game:
         self.respawn_timer = 0 #counts down while ship is dead
         self.invulerable_timer = 0 #blinking time after you repsawn
         self.banner_text = ""
-        sekf
+        self.banner_timer = 0
+        self.new_wave()
+    
+    def new_wave(self):
+        #spawns a new batch of aliens (they start lower on higher levels, up to 3 rows)
+        extra_rows = min(self.level - 1, 3)
+        self.aliens = []
+        for row in range(alien_rows):
+            for col in range(alien_cols):
+                x = alien_start_x + col * alien_spacing_x
+                y = alien_start_y + extra_rows + row * alien_spacing_y
+                self.aliens.append(Alien(x, y, row))
+        
+        self.total_aliens = len(self.aliens)
+        self.fleet_dir = 1 #1 is right -1 is left
+        self.fleet_timer = 0
+        self.alien_anim = 0
+        self.bullets = []
+        self.bombs = []
+        self.explosions = []
+        self.ufo = None
+        self.shields = [Shield(x) for x in shield_x_positions]
+    
+    #saving/loading highscore
+    def load_high_score(self):
+        try:
+            with open(high_score_file) as f:
+                return int(f.read().strip())
+        except (OSError, ValueError):
+            return 0
+    
+    def save_high_score(self):
+        try:
+            with open(high_score_file, "w") as f:
+                f.write(str(self.high_score))
+        except OSError:
+            pass #if it cant save
+    
+    #game loop
+    def run(self):
+        while self.running:
+            frame_start = time.time()
+
+            self.handle_input()
+            if self.state == "playing":
+                self.update()
+            self.draw()
+
+            #keeps the game running at the same speed instead of going very fast
+            elapsed = time.time() - frame_start
+            if elapsed < frame_time:
+                time.sleep(frame_time - elapsed)
+    
+    #keyboard controls
+    def handle_input(self):
+        while True:
+            key = self.stdscr.getch()
+            if key == -1: #no keys pressed
+                break
+
+            if key in (ord("q"), ord("Q")):
+                self.running = False
+                return
+            
+            if self.state == "title":
+                if key in (ord(" "), 10, 13, curses.KEY_ENTER):
+                    self.reset_game()
+                    self.state = "playing"
+            
+            elif self.state == "playing":
+                self.handle_playing_key(key)
+            
+            elif self.state == "paused":
+                if key in (ord("p"), ord("P")):
+                    self.state == "playing"
+            
+            elif self.state == "gameover":
+                if key in (ord("r"), ord("R")):
+                    self.reset_game()
+                    self.state = "playing"
+    
+    def handle_playing_key(self, key):
+        if self.respawn_timer > 0:
+            return #cant move if youve been exploded
+        
+        if key in (curses.KEY_LEFT, ord("a"), ord("A")):
+            self.player_x = max(0, self.player_x - player_speed)
+        elif key in (curses.KEY_RIGHT, ord("d"), ord("D")):
+            self.player_x = min(game_w - player_w, self.player_x + player_speed)
+        elif key == ord(" "):
+            self.shoot()
+        elif key in (ord("p"), ord("P")):
+            self.state = "paused"
+    
+    def shoot(self):
+        if self.shoot_timer > 0:
+            return
+        if len(self.bullets) >= max_player_bullets:
+            return
+        #spawn bullets right above the midlle of the ship
+        self.bullets.append(Projectile(self.player_x + 1, player_y - 1, "|"))
+        self.shoot_timer = shoot_cooldown 
