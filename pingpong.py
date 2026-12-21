@@ -4,14 +4,14 @@ import time
 
 #game settings
 paddle_height = 5
-win_score = 7
-fps = 60
+win_score = 10
+fps = 240
 
 ball_speed = 36.0
 max_speed = 90.0
 ball_up_down_speed = 22.0
 cpu_speed = 15.0
-player_speed = 2
+player_speed = 2.0
 
 min_width = 40
 min_height = 12
