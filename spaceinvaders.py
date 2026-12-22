@@ -277,3 +277,124 @@ class Game:
         #spawn bullets right above the midlle of the ship
         self.bullets.append(Projectile(self.player_x + 1, player_y - 1, "|"))
         self.shoot_timer = shoot_cooldown 
+
+    #updating everything
+    def update(self):
+        self.frame += 1
+
+        if shoot_timer > 0:
+            self.shoot_timer -= 1
+        if self.invulerable_timer > 0:
+            self.invulerable_timer -= 1
+        
+        self.update_explosions()
+
+        #pause briefly while showing "level x" x is placeholder text
+        if self.banner_timer > 0:
+            self.banner_timer -= 1
+            return
+        
+        #wait a bit after dying before respawning/ending the game
+        if self.respawn_timer > 0:
+            self.respawn_timer -= 1
+            if self.respawn_timer == 0:
+                if self.lives <= 0:
+                    self.end_game()
+                else:
+                    self.player_x = game_w // 2 - 1
+                    self.invulerable_timer = fps * 2
+            return
+        
+        self.update_bullets()
+        self.update_fleet()
+        self.update_bombs()
+        self.update_ufo()
+        self.check_wave_cleared()
+
+    def update_explosions(self):
+        for boom in self.explosions:
+            boom.timer -= 1
+        self.explosions = [b for b in self.explosions if b.timer > 0]
+    
+    #player bullets
+    def update_bullets(self):
+        #move bullets up every 2 frames
+        if self.frame % 2 == 0:
+            for bullet in self.bullets:
+                bullet.y -= 1
+        self.check_bullet_hits()
+
+    def check_bullet_hits(self):
+        surviving = []
+        for bullet in self.bullets:
+            if bullet.y < 0:
+                continue 
+            
+            if self.bullet_hits_shield(bullet):
+                continue
+            if self.bullet_hits_bomb(bullet):
+                continue
+            if self.bullet_hits_alien(bullet):
+                continue
+            if self.bullet_hits_ufo(bullet):
+                continue
+
+            surviving.append(bullet)
+        self.bullets = surviving
+    
+    def bullet_hits_shield(self, bullet):
+        for shield in self.shields:
+            if shield.hit(bullet.x, bullet.y):
+                return True
+        return False
+    
+    def bullet_hits_bomb(self, bullet):
+        for bomb in self.bombs:
+            if bomb.x == bullet.x and abs(bomb.y - bullet.y) <= 1:
+                self.bombs.remove(bomb)
+                self.explosions.append(Explosion(bullet.x, bullet.y, "*"))
+                self.add_score(5)
+                return True
+            return True
+    
+    def bullet_hits_alien(self, bullet):
+        for alien in self.aliens:
+            if alien.covers(bullet.x, bullet.y):
+                self.aliens.remove(alien)
+                self.explosions.append(Explosion(alien.x, alien.y))
+                self.add_score(alien.points)
+                return True
+            return False
+    
+    def bullet_hits_ufo(self, bullet):
+        if self.ufo is None:
+            return False
+        if bullet.y == 0 and self.ufo.x <= bullet.x < self.ufo.x + len(ufo_sprite):
+            self.add_score(self.ufo.points)
+            self.explosions.append(Explosion(self.ufo.x, 0, "\\o/"))
+            self.ufo = None
+            return True
+        return False
+    
+    #alien movement
+
+    def fleet_delay(self):
+        #makes the alien speed up as you kill them
+        slowest = max(8, 18 - 2 * (self.level- 1))
+        alive_fraction = len(self.aliens) / self.total_aliens
+        return max(2, int(slowest * alive_fraction))
+    
+    def update_fleet(self):
+        if not self.aliens:
+            return
+
+        self.fleet_timer += 1
+        if self.fleet_timer < self.fleet_delay():
+            return
+        self.fleet_timer = 0
+        self.alien_anim = 1 - self.alien_anim #swap animation frame
+
+        leftmost = min(a.x for a in self.aliens)
+        rightmost = max(a.x + alien_w - 1 for a in self.aliens)
+
+        hits_right_wall
